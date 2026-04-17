@@ -114,6 +114,7 @@ private fun statusMessage(state: AppState): String = when (state) {
     AppState.IDLE -> "Tap Speak to begin"
     AppState.LISTENING -> "Listening…\nTap Stop when done"
     AppState.TRANSCRIBING -> "Processing…"
+    AppState.TRANSLATING -> "Translating…"
     AppState.SPEAKING -> "Speaking…"
     AppState.ERROR -> "Something went wrong"
 }

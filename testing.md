@@ -2,9 +2,17 @@
 
 ## Strategy
 
-Manual testing on a real Android device is the primary approach. Audio recording and playback don't lend themselves to automated testing, so the most important verification is hands-on.
+Manual testing on a real Android device is the primary approach. Speech recognition, translation, and audio playback don't lend themselves to automated testing, so the most important verification is hands-on.
 
 Automated unit tests cover ViewModel state transitions (no device needed).
+
+---
+
+## Current Pipeline
+
+```
+Tap Speak → SpeechRecognizer (English) → OpenRouter translation → Google Cloud TTS → Lao audio plays
+```
 
 ---
 
@@ -24,13 +32,13 @@ Automated unit tests cover ViewModel state transitions (no device needed).
 ### 1. App Launch
 
 **Steps:** Open the app.
-**Expected:** Screen shows "Tap to record" and a single button. No errors.
+**Expected:** Screen shows "Tap Speak to begin" and a single "Speak" button. No errors.
 
 ---
 
 ### 2. Microphone Permission — First Launch
 
-**Steps:** Tap the record button for the first time.
+**Steps:** Tap the "Speak" button for the first time.
 **Expected:** Android shows a permission dialog asking for microphone access.
 
 ---
@@ -38,63 +46,75 @@ Automated unit tests cover ViewModel state transitions (no device needed).
 ### 3. Microphone Permission — Denied
 
 **Steps:** When the permission dialog appears, tap "Deny".
-**Expected:** App shows a message explaining microphone access is required. Button returns to idle state.
+**Expected:** App shows a message explaining microphone access is required. Returns to idle.
 
 ---
 
 ### 4. Microphone Permission — Granted
 
-**Steps:** When the permission dialog appears, tap "Allow".
-**Expected:** Recording begins immediately. Status changes to "Recording…".
+**Steps:** Tap "Speak" and allow microphone access.
+**Expected:** Status changes to "Listening… Tap Stop when done".
 
 ---
 
-### 5. Recording Starts
+### 5. Happy Path — Full Translation
 
-**Steps:** Tap record (permission already granted).
-**Expected:** Status shows "Recording…". Button label changes to indicate tapping will stop recording.
-
----
-
-### 6. Recording Stops and Wait Begins
-
-**Steps:** While recording, tap the button again.
-**Expected:** Status changes to "Preparing to play…" or similar waiting state. Lasts approximately 5 seconds.
+**Steps:** Tap "Speak", say a short English phrase (e.g. "Hello, how are you?"), then tap "Stop".
+**Expected:**
+- Status shows "Processing…" briefly
+- Status shows "Translating…" briefly
+- Status shows "Speaking…"
+- A Lao voice speaks the translation aloud
+- Status returns to idle
 
 ---
 
-### 7. Playback
+### 6. Auto-Stop (No Manual Stop Needed)
 
-**Steps:** Wait through the 5-second delay after stopping.
-**Expected:** Status changes to "Playing…". The recorded audio plays back audibly through the speaker. When playback finishes, status returns to "Idle".
-
----
-
-### 8. Second Recording (Reset and Reuse)
-
-**Steps:** After playback completes, tap record again and repeat the flow.
-**Expected:** App works correctly a second time with no errors or leftover state from the previous recording.
+**Steps:** Tap "Speak", say something, then stay silent for a moment without tapping Stop.
+**Expected:** The recognizer detects silence and proceeds automatically through "Processing…" → "Translating…" → "Speaking…" without the user needing to tap Stop.
 
 ---
 
-### 9. Silent Recording
+### 7. Second Use (Reset and Reuse)
 
-**Steps:** Record for a few seconds without making any sound, then stop.
-**Expected:** Playback still occurs (silence plays back). No crash or error.
-
----
-
-### 10. Very Short Recording
-
-**Steps:** Tap record, then immediately tap stop.
-**Expected:** App handles a near-zero-length recording gracefully — either plays back silence or shows a sensible error.
+**Steps:** After the Lao audio finishes, tap "Speak" again and repeat the flow.
+**Expected:** App works correctly a second time with no errors or leftover state.
 
 ---
 
-### 11. Permission — Permanently Denied
+### 8. No Speech Detected
+
+**Steps:** Tap "Speak", stay silent, then tap "Stop".
+**Expected:** App shows a clear error: "No speech detected. Please try again." Tapping "Try Again" returns to idle.
+
+---
+
+### 9. Network Unavailable — Translation Fails
+
+**Steps:** Turn off Wi-Fi and mobile data, then attempt a full translation.
+**Expected:** App shows a network error after the transcription step. Does not crash.
+
+---
+
+### 10. Short or Incomplete Phrase
+
+**Steps:** Tap "Speak", say a single word (e.g. "Hello"), tap "Stop".
+**Expected:** The word is translated and spoken in Lao correctly.
+
+---
+
+### 11. Long Phrase
+
+**Steps:** Tap "Speak", say a full sentence or two, tap "Stop".
+**Expected:** Full translation is spoken. "Translating…" state may be visible slightly longer than for short phrases.
+
+---
+
+### 12. Permission — Permanently Denied
 
 **Steps:** Deny the permission twice (selecting "Don't ask again" if prompted).
-**Expected:** App detects permanent denial and shows a message directing the user to Settings to grant permission manually.
+**Expected:** App detects permanent denial and shows a message directing the user to Settings.
 
 ---
 
@@ -126,5 +146,7 @@ Run with:
 
 ## Known Limitations
 
-- Audio routing (speaker vs. earpiece) is device-dependent and not yet explicitly set. Testing on a single device is sufficient for MVP.
-- Automated tests for `AudioRecorder` and `AudioPlayer` are not included in the MVP — they require audio hardware mocking that adds significant complexity.
+- **Requires internet:** Both the OpenRouter translation call and Google Cloud TTS require a network connection. The app will show an error if either is unavailable.
+- **Speech recognition language:** `SpeechRecognizer` defaults to the device locale. If the device is not set to English, recognition may be less accurate.
+- **Lao TTS voice:** Uses `lo-LA` (Google Cloud neutral voice). Quality is good but there is currently only one available voice.
+- **No offline mode:** All three steps (STT, translation, TTS) require network access.

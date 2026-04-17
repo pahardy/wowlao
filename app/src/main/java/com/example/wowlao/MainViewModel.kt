@@ -2,17 +2,20 @@ package com.example.wowlao
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 enum class AppState {
-    IDLE, LISTENING, TRANSCRIBING, SPEAKING, ERROR
+    IDLE, LISTENING, TRANSCRIBING, TRANSLATING, SPEAKING, ERROR
 }
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val transcriber = SpeechTranscriber(application)
-    private val speaker = BotSpeaker(application)
+    private val translator = Translator()
+    private val speaker = LaoSpeaker(application)
 
     private val _appState = MutableStateFlow(AppState.IDLE)
     val appState: StateFlow<AppState> = _appState
@@ -33,7 +36,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _appState.value = AppState.LISTENING
 
         transcriber.start(
-            onResult = { text -> speakText(text) },
+            onResult = { englishText -> translateAndSpeak(englishText) },
             onError = { message ->
                 _errorMessage.value = message
                 _appState.value = AppState.ERROR
@@ -46,16 +49,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         transcriber.finalize()
     }
 
-    private fun speakText(text: String) {
-        _appState.value = AppState.SPEAKING
-        speaker.speak(
-            text = text,
-            onDone = { _appState.value = AppState.IDLE },
-            onError = {
-                _errorMessage.value = "Could not speak the text."
+    private fun translateAndSpeak(englishText: String) {
+        viewModelScope.launch {
+            try {
+                _appState.value = AppState.TRANSLATING
+                val laoText = translator.translate(englishText)
+
+                _appState.value = AppState.SPEAKING
+                speaker.speak(laoText)
+
+                _appState.value = AppState.IDLE
+            } catch (e: Exception) {
+                _errorMessage.value = e.message ?: "Something went wrong."
                 _appState.value = AppState.ERROR
             }
-        )
+        }
     }
 
     fun dismissError() {
