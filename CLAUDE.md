@@ -68,6 +68,8 @@ When a Lao TTS service is added, its key will follow the same pattern with an ap
 
 - **OpenRouter** — translation (Claude 3 Haiku)
 
+The Google Cloud TTS API key is no longer used and has been removed from the build config.
+
 ## File Structure
 
 ```

@@ -28,7 +28,6 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "OPENROUTER_API_KEY", "\"${localProperties["openrouter.api.key"] ?: ""}\"")
-        buildConfigField("String", "GOOGLE_TTS_API_KEY", "\"${localProperties["google.tts.api.key"] ?: ""}\"")
     }
 
     buildTypes {
