@@ -1,6 +1,6 @@
 # WowLao
 
-An Android app that translates spoken English into written Lao.
+An Android app that translates spoken English into written Lao. This was done with Claude.
 
 ## What it does
 
