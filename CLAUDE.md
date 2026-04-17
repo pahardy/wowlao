@@ -35,7 +35,7 @@ Android SDK is at `/Users/patrickhardy/Library/Android/sdk` (configured in `loca
 - **Language:** Kotlin 2.2.10, Java 11 compilation target
 - **UI:** Jetpack Compose (Material 3, `enableEdgeToEdge()`, no XML layouts)
 - **Single activity:** `MainActivity.kt` extends `ComponentActivity`; all UI is Compose
-- **Theme:** `ui/theme/` — Material You dynamic color (Android 12+), light/dark modes
+- **Theme:** Custom dark Lao-inspired palette (temple gold, deep brown) defined in `ui/theme/`. Dynamic color is disabled — the Lao aesthetic requires a fixed palette.
 - **Target/Min SDK:** compileSdk 36, minSdk 28 (Android 9+)
 - **Dependencies:** Managed centrally in `gradle/libs.versions.toml` (version catalog)
 - **Build:** Gradle 9.1.1 with Kotlin DSL (`build.gradle.kts`)
@@ -45,13 +45,13 @@ Package root: `com.example.wowlao`
 
 ## Application Goal
 
-Listen to English speech, translate it, and speak the translation aloud:
+Listen to English speech, translate it to Lao, and speak the Lao translation aloud:
 
 1. User taps **Speak** → Android `SpeechRecognizer` listens
-2. User taps **Stop** (or silence is detected) → transcript sent to OpenRouter for translation
-3. Translated text sent to Google Cloud TTS → MP3 played back via `MediaPlayer`
+2. User taps **Stop** (or silence is detected) → transcript sent to OpenRouter LLM for translation
+3. Lao text sent to a Lao-capable TTS service → MP3 played back via `MediaPlayer`
 
-**Current target language:** Thai (`th-TH`) — temporary while a Lao-compatible TTS service is identified. Google Cloud TTS does not support Lao. The goal is to switch to Lao once a suitable TTS provider is confirmed.
+**Output:** No TTS service supports Lao. The Lao translation is displayed on screen instead of spoken. Audio output will be revisited if a Lao TTS provider becomes available.
 
 ## App States
 
@@ -64,26 +64,49 @@ Error state can occur at any step after `LISTENING`.
 Stored in `local.properties` (git-ignored). Never write them into source files.
 Injected at build time via `BuildConfig.OPENROUTER_API_KEY` and `BuildConfig.GOOGLE_TTS_API_KEY`.
 
+When a Lao TTS service is added, its key will follow the same pattern with an appropriate `BuildConfig` field name.
+
 - **OpenRouter** — translation (Claude 3 Haiku)
-- **Google Cloud TTS** — speech synthesis
 
 ## File Structure
 
 ```
 app/src/main/java/com/example/wowlao/
-├── MainActivity.kt         ← Compose UI
+├── MainActivity.kt         ← Compose UI + decorative composables
 ├── MainViewModel.kt        ← App state + pipeline coordination
 ├── SpeechTranscriber.kt    ← Wraps Android SpeechRecognizer
 ├── Translator.kt           ← OpenRouter translation API call
-└── LaoSpeaker.kt           ← Google Cloud TTS + MediaPlayer playback
+└── Translator.kt           ← OpenRouter translation API call
+
+app/src/main/res/
+├── drawable/
+│   └── ic_dok_champa.xml   ← Dok Champa flower vector (national flower of Laos)
+└── values/
+    └── colors.xml          ← (theme colors are in ui/theme/Color.kt, not here)
+
+app/src/main/java/com/example/wowlao/ui/theme/
+├── Color.kt                ← Lao-inspired palette (LaoGold, LaoDark, LaoCream…)
+├── Theme.kt                ← MaterialTheme with fixed dark colour scheme
+└── Type.kt                 ← Typography
 ```
+
+## UI Design
+
+The UI is themed around traditional Lao temple aesthetics:
+- **Background:** deep dark brown gradient
+- **Accents:** temple gold (`#C9A84C`) throughout — borders, button, title
+- **Dok Champa:** the national flower of Laos, rendered as a vector drawable in the centre; petals animate colour as the app moves through states
+- **Borders:** canvas-drawn repeating diamond pattern at top and bottom of screen
+- **Typography:** serif font, Lao script subtitle (`ຄຳແປພາສາ`) in the header
+- **Exit button:** gold ✕ in the top-right corner, above the diamond border
 
 ## Documentation to Maintain
 
 Always keep these up to date when making changes:
-- `plan.md` — architecture, technology choices, known issues
+- `plan.md` — architecture, technology choices, open items
 - `testing.md` — test strategy, manual test cases, known limitations
 - `translation.md` — requirements and decisions for the translation feature
+- `voice_plan.md` — original plan for the bot-voice pipeline (historical reference)
 - `RUNNING.md` — how to build and run on a real device _(not yet created)_
 - `CHANGELOG.md` — concise log of meaningful changes _(not yet created)_
 
@@ -104,7 +127,13 @@ Always keep these up to date when making changes:
 - Always update `testing.md`, `plan.md`, and relevant docs when making changes
 - When reporting progress: explain what changed, why, how to test it, and any risks
 
-## Definition of Done (Current Phase)
+## Definition of Done
 
-English speech → translated → spoken in Thai ✓ (working)
-Switch TTS to Lao once compatible service confirmed → pending
+| Milestone | Status |
+|---|---|
+| English speech → bot voice playback | ✓ Complete |
+| English speech → translated → displayed in Lao on screen | ✓ Complete |
+| Lao-inspired UI with Dok Champa, gold theme, exit button | ✓ Complete |
+| Lao TTS audio output | ✗ No provider supports Lao TTS — deferred |
+| `RUNNING.md` created | ☐ Pending |
+| `CHANGELOG.md` created | ☐ Pending |

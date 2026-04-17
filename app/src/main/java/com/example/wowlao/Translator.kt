@@ -25,7 +25,7 @@ class Translator {
                 put("messages", JSONArray().apply {
                     put(JSONObject().apply {
                         put("role", "system")
-                        put("content", "Translate the following English text to Thai. Return only the Thai translation, nothing else.")
+                        put("content", "Translate the following English text to Lao. Return only the Lao translation, nothing else.")
                     })
                     put(JSONObject().apply {
                         put("role", "user")

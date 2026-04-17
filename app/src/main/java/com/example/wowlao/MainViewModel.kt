@@ -8,35 +8,38 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 enum class AppState {
-    IDLE, LISTENING, TRANSCRIBING, TRANSLATING, SPEAKING, ERROR
+    IDLE, LISTENING, TRANSCRIBING, TRANSLATING, TRANSLATED, ERROR
 }
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val transcriber = SpeechTranscriber(application)
     private val translator = Translator()
-    private val speaker = LaoSpeaker(application)
 
     private val _appState = MutableStateFlow(AppState.IDLE)
     val appState: StateFlow<AppState> = _appState
+
+    private val _translatedText = MutableStateFlow<String?>(null)
+    val translatedText: StateFlow<String?> = _translatedText
 
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage
 
     fun onButtonTapped() {
         when (_appState.value) {
-            AppState.IDLE -> startListening()
-            AppState.LISTENING -> finalizeListening()
+            AppState.IDLE       -> startListening()
+            AppState.LISTENING  -> finalizeListening()
             else -> {}
         }
     }
 
     private fun startListening() {
         _errorMessage.value = null
+        _translatedText.value = null
         _appState.value = AppState.LISTENING
 
         transcriber.start(
-            onResult = { englishText -> translateAndSpeak(englishText) },
+            onResult = { englishText -> translateAndDisplay(englishText) },
             onError = { message ->
                 _errorMessage.value = message
                 _appState.value = AppState.ERROR
@@ -49,21 +52,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         transcriber.finalize()
     }
 
-    private fun translateAndSpeak(englishText: String) {
+    private fun translateAndDisplay(englishText: String) {
         viewModelScope.launch {
             try {
                 _appState.value = AppState.TRANSLATING
                 val laoText = translator.translate(englishText)
-
-                _appState.value = AppState.SPEAKING
-                speaker.speak(laoText)
-
-                _appState.value = AppState.IDLE
+                _translatedText.value = laoText
+                _appState.value = AppState.TRANSLATED
             } catch (e: Exception) {
                 _errorMessage.value = e.message ?: "Something went wrong."
                 _appState.value = AppState.ERROR
             }
         }
+    }
+
+    fun reset() {
+        _translatedText.value = null
+        _errorMessage.value = null
+        _appState.value = AppState.IDLE
     }
 
     fun dismissError() {
@@ -73,7 +79,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         transcriber.cancel()
-        speaker.release()
         super.onCleared()
     }
 }
