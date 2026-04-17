@@ -48,20 +48,17 @@ Package root: `com.example.wowlao`
 ## Application Goal
 
 Create a simple Android app that:
-1. Accepts spoken input via the device microphone (speech-to-text)
-2. Displays the recognized text in the UI
-3. Waits 5 seconds
-4. Speaks the recognized text back through the speakers (text-to-speech)
-
-Translation is a **future goal** — not part of MVP.
+1. Records audio from the device microphone
+2. Waits 5 seconds
+3. Plays the recorded audio back through the device speakers
 
 ## MVP Requirements
 
 - Build and run in Android Studio on a real USB-connected Android device
 - Request and handle microphone permission correctly
-- Capture speech → convert to text → display text
-- Wait 5 seconds → speak text back
-- Show status: idle, listening, recognized, waiting, speaking, error
+- Record audio from the microphone
+- Wait 5 seconds → play the recording back
+- Show status: idle, recording, waiting, playing, error
 - Handle common failure cases gracefully
 
 ## Non-Goals for First Version
@@ -99,4 +96,4 @@ Do not add without explicit approval: translation, cloud services, user accounts
 
 ## Definition of Done for MVP
 
-Code builds → runs on real device → mic permission works → speech converts to text → text displays → 5-second delay → text spoken back → basic errors handled → docs updated → tests documented and executed.
+Code builds → runs on real device → mic permission works → audio records → 5-second delay → audio plays back → basic errors handled → docs updated → tests documented and executed.
