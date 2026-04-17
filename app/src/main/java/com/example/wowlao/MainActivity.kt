@@ -75,22 +75,6 @@ fun WowLaoScreen(viewModel: MainViewModel = viewModel()) {
                 Brush.verticalGradient(listOf(Color(0xFF1E0C00), Color(0xFF0D0500)))
             )
     ) {
-        // Exit button — top-right corner
-        TextButton(
-            onClick = { activity?.finish() },
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .systemBarsPadding()
-                .padding(4.dp)
-        ) {
-            Text(
-                text = "✕",
-                color = LaoGoldDim,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Light
-            )
-        }
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -101,7 +85,20 @@ fun WowLaoScreen(viewModel: MainViewModel = viewModel()) {
         ) {
             // ── Header ──────────────────────────────────────────────────────
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = { activity?.finish() }) {
+                        Text(
+                            text = "✕",
+                            color = LaoGoldLight,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Normal
+                        )
+                    }
+                }
                 DiamondBorderRow()
                 Spacer(Modifier.height(22.dp))
                 Text(
