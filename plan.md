@@ -2,182 +2,165 @@
 
 ## What We're Building
 
-A simple Android app that:
-1. Records audio from the device microphone
-2. Waits 5 seconds
-3. Plays the recorded audio back through the device speakers
+An Android app that listens to English speech, translates it, and speaks the translation aloud in the target language (Lao, currently Thai as an interim while a Lao-compatible TTS service is confirmed).
 
-That's it for version 1.
+---
+
+## Current Pipeline
+
+```
+Tap Speak
+    ↓
+Android SpeechRecognizer → English text
+    ↓
+OpenRouter (Claude 3 Haiku) → translated text
+    ↓
+Google Cloud TTS → MP3 audio
+    ↓
+MediaPlayer → audio output
+```
 
 ---
 
 ## Language and Framework Choices
 
 ### Kotlin
-We'll write everything in Kotlin. It's the official language for Android, recommended by Google, and is cleaner and safer than Java. Android Studio is built around it.
+Official Android language. Cleaner and safer than Java; Android Studio is built around it.
 
-### Jetpack Compose (already in the project)
-This project already uses Jetpack Compose, Android's modern way of building UI. Instead of designing screens with XML layout files (the older approach), you describe what the screen looks like directly in Kotlin code. It handles updates automatically when data changes — perfect for showing status like "Recording…" or "Playing…".
+### Jetpack Compose
+Modern Android UI toolkit. Describes screens in Kotlin code rather than XML. Handles state changes (e.g. "Listening…" → "Translating…") automatically.
 
 ---
 
 ## Architecture
 
-We'll keep this simple: a single screen with a ViewModel managing state, following a pattern called **MVVM** (Model-View-ViewModel) at a minimal scale. Here's what that means in practice:
-
 ```
-MainActivity.kt            ← the screen itself (Compose UI)
-MainViewModel.kt           ← the brain: holds app state and drives the record/play pipeline
-AudioRecorder.kt           ← handles microphone recording
-AudioPlayer.kt             ← handles audio playback
+MainActivity.kt        ← Compose UI; observes ViewModel state
+MainViewModel.kt       ← coordinates the full pipeline; holds app state
+SpeechTranscriber.kt   ← wraps Android SpeechRecognizer
+Translator.kt          ← calls OpenRouter REST API for translation
+LaoSpeaker.kt          ← calls Google Cloud TTS; plays returned MP3
 ```
 
-**Why separate files?** Keeping UI separate from logic makes the code easier to test and reason about. The ViewModel is the single source of truth — it decides what state the app is in and the UI just reflects that.
+**Pattern:** MVVM (Model-View-ViewModel). The ViewModel is the single source of truth for app state. The UI reflects that state; it never drives logic directly.
 
 ---
 
-## App State
-
-At any moment, the app is in one of these states:
+## App States
 
 | State | What the user sees |
 |---|---|
-| `IDLE` | "Tap to record" button |
-| `RECORDING` | "Recording…" indicator |
-| `WAITING` | Countdown or "Preparing to play…" |
-| `PLAYING` | "Playing…" indicator |
-| `ERROR` | A short error message |
-
-The ViewModel manages transitions between these states.
-
----
-
-## Audio Recording
-
-We'll use Android's built-in **`MediaRecorder`** API to capture audio from the microphone and save it to a temporary file on the device. It requires:
-- The `RECORD_AUDIO` permission (we'll request this at runtime)
-- A small amount of temporary storage (we'll use the app's private cache directory — no storage permission needed)
-
-**Why `MediaRecorder`?** It's the simplest, most reliable built-in option for recording audio to a file. It handles audio encoding automatically and works well on physical devices.
+| `IDLE` | "Tap Speak to begin" |
+| `LISTENING` | "Listening… Tap Stop when done" |
+| `TRANSCRIBING` | "Processing…" |
+| `TRANSLATING` | "Translating…" |
+| `SPEAKING` | "Speaking…" |
+| `ERROR` | Error message + Try Again button |
 
 ---
 
-## Audio Playback
+## Speech-to-Text
 
-We'll use Android's built-in **`MediaPlayer`** API to play back the recorded audio file. It:
-- Requires no permissions
-- Works entirely offline
-- Needs no extra libraries
+**Android `SpeechRecognizer`** — listens live to the microphone and returns a text transcript via Google's speech recognition service.
 
-**Why `MediaPlayer`?** It pairs naturally with `MediaRecorder` — one records to a file, the other plays it back. Simple and reliable.
+- Free, no API key needed
+- Requires internet (audio sent to Google servers)
+- Auto-detects end of speech; user can also tap Stop to finalise early
+- Requires `RECORD_AUDIO` and `INTERNET` permissions
 
 ---
 
-## Permissions
+## Translation
 
-The app needs one runtime permission: `RECORD_AUDIO` (microphone access).
+**OpenRouter** (model: `anthropic/claude-3-haiku`) — receives the English transcript and returns the translated text.
 
-- We'll request it when the user taps the "Record" button (not on app launch)
-- If denied, we'll show a clear message explaining why it's needed
-- If permanently denied, we'll direct the user to Settings
+- API key stored in `local.properties` (git-ignored), injected via `BuildConfig`
+- Simple POST to `https://openrouter.ai/api/v1/chat/completions`
+- System prompt: "Translate the following English text to [language]. Return only the translation, nothing else."
+- Uses Android's built-in `HttpURLConnection` and `org.json.JSONObject` — no extra libraries needed
 
-This follows Android's best practices for permission handling.
+---
+
+## Text-to-Speech
+
+**Google Cloud TTS** — receives translated text and returns MP3 audio.
+
+- API key stored in `local.properties`, injected via `BuildConfig`
+- POST to `https://texttospeech.googleapis.com/v1/text:synthesize`
+- Returns base64-encoded MP3; decoded and written to app cache, then played via `MediaPlayer`
+- **Current voice:** `th-TH-Standard-A` (Thai, female) — temporary
+- **Target voice:** Lao (`lo-LA`) — blocked; Google Cloud TTS does not support Lao. Will switch when a compatible service is identified (OpenAI TTS is the leading candidate).
+
+---
+
+## API Key Management
+
+Both API keys are stored in `local.properties`, which is git-ignored by default. They are injected into the app at build time as `BuildConfig.OPENROUTER_API_KEY` and `BuildConfig.GOOGLE_TTS_API_KEY`. They are never written into source code.
 
 ---
 
 ## Dependencies
 
-No new dependencies are needed beyond what's already in the project. We'll use:
+No third-party libraries were added. Everything uses built-in Android and Java APIs:
 
-| What | Where it comes from |
+| What | Source |
 |---|---|
-| `MediaRecorder` | Android SDK (built-in) |
-| `MediaPlayer` | Android SDK (built-in) |
-| Permission handling | AndroidX Activity library (already included) |
-| UI | Jetpack Compose + Material 3 (already included) |
-| State management | `ViewModel` + `StateFlow` from AndroidX Lifecycle (already included) |
-
-We need to add one entry to `libs.versions.toml` and `build.gradle.kts`:
-- `androidx.lifecycle:lifecycle-viewmodel-compose` — connects the ViewModel to the Compose UI
-
----
-
-## UI Design
-
-Simple, functional, no polish required:
-- A large status message in the center of the screen (e.g., "Tap to record", "Recording…", "Playing…")
-- A single button to start the process
-- An error message area at the bottom if something goes wrong
+| `SpeechRecognizer` | Android SDK |
+| `MediaPlayer` | Android SDK |
+| `HttpURLConnection` | Java standard library |
+| `org.json.JSONObject` | Android SDK |
+| `Base64` | Android SDK |
+| `ViewModel` + `StateFlow` + `viewModelScope` | AndroidX Lifecycle (already included) |
+| Jetpack Compose + Material 3 | Already included |
 
 ---
 
-## File Structure After Implementation
+## Permissions
+
+| Permission | Why |
+|---|---|
+| `RECORD_AUDIO` | Microphone access for SpeechRecognizer |
+| `INTERNET` | Required for SpeechRecognizer (Google servers), OpenRouter, and Google Cloud TTS |
+
+---
+
+## File Structure
 
 ```
 app/src/main/java/com/example/wowlao/
-├── MainActivity.kt         ← Compose UI, observes ViewModel
-├── MainViewModel.kt        ← App state, coordinates record/play pipeline
-├── AudioRecorder.kt        ← Wraps MediaRecorder
-└── AudioPlayer.kt          ← Wraps MediaPlayer
+├── MainActivity.kt         ← Compose UI
+├── MainViewModel.kt        ← App state + pipeline coordination
+├── SpeechTranscriber.kt    ← Wraps Android SpeechRecognizer
+├── Translator.kt           ← OpenRouter translation API call
+└── LaoSpeaker.kt           ← Google Cloud TTS + MediaPlayer playback
 ```
 
 ---
 
-## Testing Strategy
+## Risks and Known Issues
 
-**Manual testing** (on a real device) is the primary strategy for this MVP — automated testing of audio recording and playback is complex and fragile.
-
-Manual tests will cover:
-- App launches and shows idle state
-- Microphone permission is requested and handled (both granted and denied)
-- Tapping record starts recording and shows "Recording…"
-- After stopping, the 5-second wait is visible
-- The recorded audio plays back audibly and clearly
-- Tapping the button again resets and works a second time
-- Behavior when nothing is said during recording
-- Behavior when the microphone is physically blocked
-
-Automated tests:
-- Unit test for ViewModel state transitions (no device needed)
-- Possibly a basic Compose UI test to verify the status text appears
-
-Full details will go in `testing.md`.
-
----
-
-## Risks and Assumptions
-
-| Risk | Mitigation |
+| Risk | Status |
 |---|---|
-| Temporary audio file not cleaned up | Delete the file when a new recording starts or app closes |
-| `MediaRecorder` behaves differently across Android versions | Test on one real device; document the tested version |
-| Permission permanently denied | Handle with a message directing to Settings |
-| Recording stops too soon or too late | We'll add a clear stop mechanism (e.g., tap again to stop, or a fixed duration) |
+| Google Cloud TTS does not support Lao | Confirmed. Using Thai (`th-TH`) temporarily. |
+| SpeechRecognizer requires internet | Accepted for MVP. App shows error if offline. |
+| API keys in local.properties | Keys are never in source code. Safe for personal use; would need a backend proxy for production. |
+| SpeechRecognizer auto-stops on silence | Expected behaviour. User can also tap Stop to finalise early. |
 
 ---
 
-## Recording Control
+## Open Items
 
-The user taps the button once to start recording, then taps again to stop. The 5-second wait begins immediately after they stop.
+- [ ] Switch TTS from Thai to Lao once a compatible service is confirmed (OpenAI TTS is the leading candidate)
+- [ ] Create `RUNNING.md` with step-by-step device setup instructions
+- [ ] Create `CHANGELOG.md`
 
 ---
 
 ## What's Not in This Plan (Future Versions)
 
-- Speech-to-text conversion
-- Translation
-- Language selection
-- Audio level visualization
-- Cloud APIs of any kind
-
----
-
-## Approval Checkpoint
-
-Please review this plan and answer the open question above. Once you approve, implementation will begin in this order:
-1. `AudioRecorder.kt`
-2. `AudioPlayer.kt`
-3. `MainViewModel.kt`
-4. Updated `MainActivity.kt`
-5. Permission handling
-6. Error handling and edge cases
+- Lao speech input (speaking Lao → English output)
+- Saving or sharing translations
+- Offline mode
+- Multiple target languages
+- User accounts or cloud storage
+- Play Store publishing

@@ -11,8 +11,10 @@ Automated unit tests cover ViewModel state transitions (no device needed).
 ## Current Pipeline
 
 ```
-Tap Speak → SpeechRecognizer (English) → OpenRouter translation → Google Cloud TTS → Lao audio plays
+Tap Speak → SpeechRecognizer (English) → OpenRouter translation → Google Cloud TTS → Thai audio plays
 ```
+
+> **Note:** Thai is currently used as a working substitute while a Lao-compatible TTS service is identified. Google Cloud TTS does not support Lao (`lo-LA`). The translation target and TTS voice will be switched to Lao once a suitable service is confirmed.
 
 ---
 
@@ -64,7 +66,7 @@ Tap Speak → SpeechRecognizer (English) → OpenRouter translation → Google C
 - Status shows "Processing…" briefly
 - Status shows "Translating…" briefly
 - Status shows "Speaking…"
-- A Lao voice speaks the translation aloud
+- A Thai voice speaks the translation aloud (Lao pending TTS service)
 - Status returns to idle
 
 ---
@@ -78,7 +80,7 @@ Tap Speak → SpeechRecognizer (English) → OpenRouter translation → Google C
 
 ### 7. Second Use (Reset and Reuse)
 
-**Steps:** After the Lao audio finishes, tap "Speak" again and repeat the flow.
+**Steps:** After the Thai audio finishes, tap "Speak" again and repeat the flow.
 **Expected:** App works correctly a second time with no errors or leftover state.
 
 ---
@@ -100,7 +102,7 @@ Tap Speak → SpeechRecognizer (English) → OpenRouter translation → Google C
 ### 10. Short or Incomplete Phrase
 
 **Steps:** Tap "Speak", say a single word (e.g. "Hello"), tap "Stop".
-**Expected:** The word is translated and spoken in Lao correctly.
+**Expected:** The word is translated and spoken in Thai correctly.
 
 ---
 
@@ -148,5 +150,6 @@ Run with:
 
 - **Requires internet:** Both the OpenRouter translation call and Google Cloud TTS require a network connection. The app will show an error if either is unavailable.
 - **Speech recognition language:** `SpeechRecognizer` defaults to the device locale. If the device is not set to English, recognition may be less accurate.
-- **Lao TTS voice:** Uses `lo-LA` (Google Cloud neutral voice). Quality is good but there is currently only one available voice.
+- **Thai TTS (temporary):** Uses `th-TH-Standard-A` (Google Cloud female voice) while a Lao-compatible TTS service is sourced. Google Cloud TTS does not support Lao (`lo-LA`).
+- **Lao TTS (pending):** Will be switched once a compatible service (e.g. OpenAI TTS) is confirmed.
 - **No offline mode:** All three steps (STT, translation, TTS) require network access.

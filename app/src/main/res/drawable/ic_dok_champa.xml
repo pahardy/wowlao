@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Dok Champa (Plumeria) — national flower of Laos.
+    5 petals in a pinwheel arrangement around a gold centre.
+    120 × 120 dp viewport, centre at (60, 60).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+
+    <!-- Petal 1 -->
+    <group android:pivotX="60" android:pivotY="60" android:rotation="0">
+        <path
+            android:fillColor="#FFF8E7"
+            android:strokeColor="#C9A84C"
+            android:strokeWidth="1"
+            android:pathData="M60,60 C52,46 50,26 60,12 C70,26 68,46 60,60Z" />
+    </group>
+    <!-- Petal 2 -->
+    <group android:pivotX="60" android:pivotY="60" android:rotation="72">
+        <path
+            android:fillColor="#FFF8E7"
+            android:strokeColor="#C9A84C"
+            android:strokeWidth="1"
+            android:pathData="M60,60 C52,46 50,26 60,12 C70,26 68,46 60,60Z" />
+    </group>
+    <!-- Petal 3 -->
+    <group android:pivotX="60" android:pivotY="60" android:rotation="144">
+        <path
+            android:fillColor="#FFF8E7"
+            android:strokeColor="#C9A84C"
+            android:strokeWidth="1"
+            android:pathData="M60,60 C52,46 50,26 60,12 C70,26 68,46 60,60Z" />
+    </group>
+    <!-- Petal 4 -->
+    <group android:pivotX="60" android:pivotY="60" android:rotation="216">
+        <path
+            android:fillColor="#FFF8E7"
+            android:strokeColor="#C9A84C"
+            android:strokeWidth="1"
+            android:pathData="M60,60 C52,46 50,26 60,12 C70,26 68,46 60,60Z" />
+    </group>
+    <!-- Petal 5 -->
+    <group android:pivotX="60" android:pivotY="60" android:rotation="288">
+        <path
+            android:fillColor="#FFF8E7"
+            android:strokeColor="#C9A84C"
+            android:strokeWidth="1"
+            android:pathData="M60,60 C52,46 50,26 60,12 C70,26 68,46 60,60Z" />
+    </group>
+
+    <!-- Gold centre ring -->
+    <path
+        android:fillColor="#C9A84C"
+        android:pathData="M60,60m-11,0a11,11 0,1,0 22,0a11,11 0,1,0 -22,0" />
+    <!-- Bright centre highlight -->
+    <path
+        android:fillColor="#FFE066"
+        android:pathData="M60,60m-6,0a6,6 0,1,0 12,0a6,6 0,1,0 -12,0" />
+    <!-- Centre dot -->
+    <path
+        android:fillColor="#C9A84C"
+        android:pathData="M60,60m-2.5,0a2.5,2.5 0,1,0 5,0a2.5,2.5 0,1,0 -5,0" />
+</vector>
